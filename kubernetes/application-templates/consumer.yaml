@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ${APP_NAME}
+  namespace: learning-apps
+  labels: &labels
+    app.kubernetes.io/name: ${APP_NAME}
+    app.kubernetes.io/managed-by: lab-user
+spec:
+  replicas: ${REPLICAS}
+  selector: {matchLabels: *labels}
+  template:
+    metadata: {labels: *labels}
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: app
+          image: ${IMAGE}
+          env:
+            - {name: KAFKA_BOOTSTRAP_SERVERS, value: "lab-kafka-kafka-bootstrap.kafka.svc.cluster.local:9092"}
+            - {name: KAFKA_CONSUMER_GROUP, value: "${CONSUMER_GROUP}"}
+          envFrom:
+            - secretRef: {name: "${APP_SECRET}"}
+              optional: true
+          livenessProbe:
+            exec: {command: [sh, -c, "kill -0 1"]}
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+

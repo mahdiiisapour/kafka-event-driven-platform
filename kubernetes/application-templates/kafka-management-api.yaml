@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ${APP_NAME}
+  namespace: learning-apps
+  labels: &labels
+    app.kubernetes.io/name: ${APP_NAME}
+    app.kubernetes.io/component: kafka-management-api
+    app.kubernetes.io/managed-by: lab-user
+spec:
+  replicas: ${REPLICAS}
+  selector: {matchLabels: *labels}
+  template:
+    metadata: {labels: *labels}
+    spec:
+      containers:
+        - name: api
+          image: ${IMAGE}
+          ports: [{name: http, containerPort: 8000}]
+          env:
+            - {name: KAFKA_BOOTSTRAP_SERVERS, value: "lab-kafka-kafka-bootstrap.kafka.svc.cluster.local:9092"}
+          envFrom:
+            - secretRef: {name: postgresql-app-credentials}
+          readinessProbe: {httpGet: {path: /healthz, port: http}, initialDelaySeconds: 3}
+          livenessProbe: {httpGet: {path: /healthz, port: http}, initialDelaySeconds: 20}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: "1", memory: 512Mi}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: "${APP_NAME}", namespace: learning-apps}
+spec:
+  selector:
+    app.kubernetes.io/name: ${APP_NAME}
+    app.kubernetes.io/component: kafka-management-api
+    app.kubernetes.io/managed-by: lab-user
+  ports: [{name: http, port: 80, targetPort: http}]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: "${APP_NAME}", namespace: learning-apps}
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: ${APP_HOST}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: "${APP_NAME}", port: {number: 80}}
+

@@ -1,0 +1,68 @@
+---
+- name: Require Hetzner API token for cloud integrations
+  ansible.builtin.assert:
+    that: lookup('ansible.builtin.env', 'HCLOUD_TOKEN') | length > 20
+    fail_msg: "Export HCLOUD_TOKEN before running configure; it is never written to the repository."
+  no_log: true
+
+- name: Create Hetzner cloud credentials Secret
+  kubernetes.core.k8s:
+    kubeconfig: "{{ kubeconfig_path }}"
+    state: present
+    definition:
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: hcloud
+        namespace: kube-system
+      type: Opaque
+      stringData:
+        token: "{{ lookup('ansible.builtin.env', 'HCLOUD_TOKEN') }}"
+        network: "{{ hostvars[groups['control_plane'][0]].network_id | default('') }}"
+  no_log: true
+
+- name: Add Hetzner Helm repository
+  ansible.builtin.command:
+    argv: [helm, repo, add, hcloud, https://charts.hetzner.cloud]
+  register: hcloud_repo
+  changed_when: "'has been added' in hcloud_repo.stdout"
+  failed_when: hcloud_repo.rc != 0 and 'already exists' not in hcloud_repo.stderr
+
+- name: Install Hetzner Cloud Controller Manager
+  ansible.builtin.command:
+    argv:
+      - helm
+      - upgrade
+      - --install
+      - hcloud-cloud-controller-manager
+      - hcloud/hcloud-cloud-controller-manager
+      - --version
+      - "{{ hcloud_ccm_version }}"
+      - --namespace
+      - kube-system
+      - --kubeconfig
+      - "{{ kubeconfig_path }}"
+      - --set
+      - env.HCLOUD_TOKEN.valueFrom.secretKeyRef.name=hcloud
+      - --set
+      - env.HCLOUD_TOKEN.valueFrom.secretKeyRef.key=token
+      - --set
+      - networking.enabled=true
+      - --set
+      - "networking.clusterCIDR={{ pod_cidr }}"
+      - --set
+      - monitoring.enabled=false
+      - --wait
+      - --timeout
+      - 10m
+  register: ccm_install
+  changed_when: "'has been upgraded' in ccm_install.stdout or 'has been installed' in ccm_install.stdout"
+
+- name: Wait for all nodes to become Ready
+  ansible.builtin.command: kubectl --kubeconfig={{ kubeconfig_path }} wait --for=condition=Ready nodes --all --timeout=10m
+  changed_when: false
+
+- name: Wait for CoreDNS after cloud node initialization
+  ansible.builtin.command: kubectl --kubeconfig={{ kubeconfig_path }} -n kube-system rollout status deployment/coredns --timeout=5m
+  changed_when: false
+

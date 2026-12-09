@@ -1,0 +1,9 @@
+replicas: 1
+watchNamespaces:
+  - kafka
+resources:
+  requests: {cpu: 100m, memory: 256Mi}
+  limits: {cpu: 500m, memory: 512Mi}
+generateNetworkPolicy: true
+generatePodDisruptionBudget: true
+

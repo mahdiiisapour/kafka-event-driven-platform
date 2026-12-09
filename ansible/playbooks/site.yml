@@ -1,0 +1,38 @@
+---
+- name: Prepare every Kubernetes node
+  hosts: k8s_cluster
+  become: true
+  gather_facts: true
+  serial: "100%"
+  roles:
+    - os_prepare
+    - ssh_hardening
+    - containerd
+    - kubernetes_packages
+
+- name: Initialize the control plane and network
+  hosts: control_plane
+  become: true
+  roles:
+    - control_plane
+    - cni
+
+- name: Join worker nodes
+  hosts: workers
+  become: true
+  serial: 1
+  roles:
+    - worker_join
+
+- name: Install cloud integrations and platform
+  hosts: control_plane
+  become: true
+  roles:
+    - hcloud_ccm
+    - hcloud_csi
+    - traefik
+    - strimzi
+    - kafka
+    - postgresql
+    - verification
+

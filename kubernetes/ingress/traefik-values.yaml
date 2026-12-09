@@ -1,0 +1,31 @@
+api:
+  dashboard: false
+ingressRoute:
+  dashboard:
+    enabled: false
+providers:
+  kubernetesIngress:
+    enabled: true
+  kubernetesGateway:
+    enabled: false
+gateway:
+  enabled: false
+gatewayClass:
+  enabled: false
+service:
+  spec:
+    type: NodePort
+ports:
+  web:
+    nodePort: 30080
+  websecure:
+    nodePort: 30443
+metrics:
+  addInternals: false
+  prometheus: null
+log:
+  level: INFO
+resources:
+  requests: {cpu: 50m, memory: 64Mi}
+  limits: {cpu: 300m, memory: 256Mi}
+

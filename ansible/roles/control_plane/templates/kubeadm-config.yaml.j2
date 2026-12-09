@@ -1,0 +1,61 @@
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: InitConfiguration
+localAPIEndpoint:
+  advertiseAddress: "{{ private_ip }}"
+  bindPort: 6443
+nodeRegistration:
+  criSocket: unix:///run/containerd/containerd.sock
+  imagePullPolicy: IfNotPresent
+  kubeletExtraArgs:
+    - name: node-ip
+      value: "{{ private_ip }}"
+    - name: cloud-provider
+      value: external
+---
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: ClusterConfiguration
+clusterName: "{{ cluster_name }}"
+kubernetesVersion: "v{{ kubernetes_version }}"
+controlPlaneEndpoint: "{{ private_ip }}:6443"
+networking:
+  dnsDomain: cluster.local
+  podSubnet: "{{ pod_cidr }}"
+  serviceSubnet: "{{ service_cidr }}"
+apiServer:
+  certSANs:
+    - "{{ private_ip }}"
+    - "{{ ansible_host }}"
+    - "{{ inventory_hostname }}"
+  extraArgs:
+    - name: authorization-mode
+      value: Node,RBAC
+    - name: service-node-port-range
+      value: 30000-32767
+controllerManager:
+  extraArgs:
+    - name: cloud-provider
+      value: external
+    - name: node-cidr-mask-size
+      value: "24"
+scheduler: {}
+etcd:
+  local:
+    dataDir: /var/lib/etcd
+---
+apiVersion: kubelet.config.k8s.io/v1beta1
+kind: KubeletConfiguration
+cgroupDriver: systemd
+clusterDNS:
+  - "{{ cluster_dns }}"
+containerRuntimeEndpoint: unix:///run/containerd/containerd.sock
+evictionHard:
+  memory.available: "250Mi"
+  nodefs.available: "10%"
+  nodefs.inodesFree: "5%"
+kubeReserved:
+  cpu: "100m"
+  memory: "256Mi"
+systemReserved:
+  cpu: "100m"
+  memory: "256Mi"
+

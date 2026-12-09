@@ -1,0 +1,68 @@
+---
+- name: Read existing PostgreSQL credentials
+  kubernetes.core.k8s_info:
+    kubeconfig: "{{ kubeconfig_path }}"
+    api_version: v1
+    kind: Secret
+    namespace: database
+    name: postgresql-credentials
+  register: postgres_secret
+  no_log: true
+
+- name: Reuse or generate PostgreSQL password
+  ansible.builtin.set_fact:
+    postgresql_password: "{{ (postgres_secret.resources[0].data.password | b64decode) if postgres_secret.resources | length > 0 else lookup('ansible.builtin.password', '/dev/null', length=32, chars=['ascii_letters', 'digits']) }}"
+  no_log: true
+
+- name: Create PostgreSQL credential Secret
+  kubernetes.core.k8s:
+    kubeconfig: "{{ kubeconfig_path }}"
+    state: present
+    definition:
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: postgresql-credentials
+        namespace: database
+      type: Opaque
+      stringData:
+        username: lab
+        password: "{{ postgresql_password }}"
+        database: lab
+        uri: "postgresql://lab:{{ postgresql_password | urlencode }}@postgresql.database.svc.cluster.local:5432/lab"
+  no_log: true
+
+- name: Create application namespace database Secrets
+  kubernetes.core.k8s:
+    kubeconfig: "{{ kubeconfig_path }}"
+    state: present
+    definition:
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: "{{ item.name }}"
+        namespace: "{{ item.namespace }}"
+      type: Opaque
+      stringData:
+        DATABASE_URL: "postgresql://lab:{{ postgresql_password | urlencode }}@postgresql.database.svc.cluster.local:5432/lab"
+  loop:
+    - { name: postgresql-app-credentials, namespace: learning-apps }
+    - { name: postgresql-test-credentials, namespace: learning-tests }
+  no_log: true
+
+
+- name: Copy PostgreSQL resources
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../kubernetes/postgresql/postgresql.yaml"
+    dest: /etc/kafka-sre-lab/postgresql.yaml
+    mode: "0644"
+
+- name: Apply PostgreSQL resources
+  ansible.builtin.command: kubectl --kubeconfig={{ kubeconfig_path }} apply -f /etc/kafka-sre-lab/postgresql.yaml
+  register: postgres_apply
+  changed_when: "'created' in postgres_apply.stdout or 'configured' in postgres_apply.stdout"
+
+- name: Wait for PostgreSQL readiness
+  ansible.builtin.command: kubectl --kubeconfig={{ kubeconfig_path }} -n database rollout status statefulset/postgresql --timeout=10m
+  changed_when: false
+

@@ -1,0 +1,13 @@
+---
+- name: Reconcile Kubernetes platform components
+  hosts: control_plane
+  become: true
+  roles:
+    - hcloud_ccm
+    - hcloud_csi
+    - traefik
+    - strimzi
+    - kafka
+    - postgresql
+    - verification
+

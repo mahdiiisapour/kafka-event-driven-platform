@@ -1,0 +1,10 @@
+spec:
+  kafka:
+    listeners:
+      - name: plain
+        port: 9092
+        type: internal
+        tls: false
+    authorization: null
+  entityOperator: null
+

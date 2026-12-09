@@ -1,0 +1,14 @@
+spec:
+  kafka:
+    listeners:
+      - name: tls
+        port: 9093
+        type: internal
+        tls: true
+        authentication:
+          type: scram-sha-512
+    authorization:
+      type: simple
+  entityOperator:
+    userOperator: {}
+

@@ -1,0 +1,25 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ${APP_NAME}
+  namespace: learning-tests
+  labels:
+    app.kubernetes.io/managed-by: lab-user
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: tests
+          image: ${IMAGE}
+          command: [pytest, -q, -m, integration]
+          env:
+            - {name: KAFKA_BOOTSTRAP_SERVERS, value: "lab-kafka-kafka-bootstrap.kafka.svc.cluster.local:9092"}
+          envFrom:
+            - secretRef: {name: postgresql-test-credentials}
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {cpu: "1", memory: 512Mi}
+

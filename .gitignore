@@ -1,0 +1,14 @@
+.env
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform/
+terraform/terraform.tfvars
+ansible/inventory/hosts.yml
+ansible/.facts/
+kubeconfig*
+*.pem
+*.key
+.DS_Store
+work/
+

@@ -1,0 +1,45 @@
+---
+- name: Add Strimzi Helm repository
+  ansible.builtin.command:
+    argv: [helm, repo, add, strimzi, https://strimzi.io/charts/]
+  register: strimzi_repo
+  changed_when: "'has been added' in strimzi_repo.stdout"
+  failed_when: strimzi_repo.rc != 0 and 'already exists' not in strimzi_repo.stderr
+
+- name: Update platform Helm repositories
+  ansible.builtin.command: helm repo update
+  changed_when: false
+
+- name: Install Strimzi Cluster Operator
+  vars:
+    strimzi_values_path: /etc/kafka-sre-lab/strimzi-values.yaml
+  block:
+    - name: Copy Strimzi values
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../kubernetes/strimzi/operator-values.yaml"
+        dest: "{{ strimzi_values_path }}"
+        mode: "0644"
+
+    - name: Reconcile Strimzi Cluster Operator chart
+      ansible.builtin.command:
+        argv:
+          - helm
+          - upgrade
+          - --install
+          - strimzi-kafka-operator
+          - strimzi/strimzi-kafka-operator
+          - --version
+          - "{{ strimzi_chart_version }}"
+          - --namespace
+          - strimzi-system
+          - --kubeconfig
+          - "{{ kubeconfig_path }}"
+          - --values
+          - "{{ strimzi_values_path }}"
+          - --wait
+          - --timeout
+          - 10m
+      register: strimzi_install
+      changed_when: "'has been upgraded' in strimzi_install.stdout or 'has been installed' in strimzi_install.stdout"
+
+

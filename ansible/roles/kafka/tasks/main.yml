@@ -1,0 +1,79 @@
+---
+- name: Copy Kafka KRaft resources
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../kubernetes/kafka/cluster.yaml"
+    dest: /etc/kafka-sre-lab/kafka.yaml
+    mode: "0644"
+
+- name: Apply Kafka KRaft cluster
+  ansible.builtin.command: kubectl --kubeconfig={{ kubeconfig_path }} apply -f /etc/kafka-sre-lab/kafka.yaml
+  register: kafka_apply
+  changed_when: "'created' in kafka_apply.stdout or 'configured' in kafka_apply.stdout"
+
+- name: Wait for Kafka cluster readiness
+  ansible.builtin.command: kubectl --kubeconfig={{ kubeconfig_path }} -n kafka wait kafka/lab-kafka --for=condition=Ready --timeout=20m
+  changed_when: false
+
+- name: Create infrastructure-managed baseline topics through Kafka CLI
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - --kubeconfig={{ kubeconfig_path }}
+      - -n
+      - kafka
+      - exec
+      - lab-kafka-combined-0
+      - --
+      - bin/kafka-topics.sh
+      - --bootstrap-server
+      - lab-kafka-kafka-bootstrap:9092
+      - --create
+      - --if-not-exists
+      - --topic
+      - "{{ item.name }}"
+      - --partitions
+      - "{{ item.partitions | string }}"
+      - --replication-factor
+      - "3"
+      - --config
+      - retention.ms=86400000
+  loop:
+    - { name: lab-events, partitions: 6 }
+    - { name: order-events, partitions: 6 }
+    - { name: payment-events, partitions: 3 }
+    - { name: inventory-events, partitions: 3 }
+    - { name: retry-events, partitions: 3 }
+    - { name: dead-letter-events, partitions: 3 }
+  register: topic_create
+  changed_when: "'Created topic' in topic_create.stdout"
+
+- name: Reconcile baseline topic retention
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - --kubeconfig={{ kubeconfig_path }}
+      - -n
+      - kafka
+      - exec
+      - lab-kafka-combined-0
+      - --
+      - bin/kafka-configs.sh
+      - --bootstrap-server
+      - lab-kafka-kafka-bootstrap:9092
+      - --entity-type
+      - topics
+      - --entity-name
+      - "{{ item }}"
+      - --alter
+      - --add-config
+      - retention.ms=86400000
+  loop:
+    - lab-events
+    - order-events
+    - payment-events
+    - inventory-events
+    - retry-events
+    - dead-letter-events
+  register: topic_config
+  changed_when: "'Completed updating config' in topic_config.stdout"
+

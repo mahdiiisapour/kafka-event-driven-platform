@@ -1,0 +1,20 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: lab-client
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: lab-kafka
+spec:
+  authentication:
+    type: scram-sha-512
+  authorization:
+    type: simple
+    acls:
+      - resource: {type: topic, name: lab-, patternType: prefix}
+        operations: [Read, Write, Describe]
+        host: "*"
+      - resource: {type: group, name: lab-, patternType: prefix}
+        operations: [Read, Describe]
+        host: "*"
+

@@ -1,0 +1,24 @@
+---
+- name: Verify the expected node count
+  ansible.builtin.command: kubectl --kubeconfig={{ kubeconfig_path }} get nodes --no-headers
+  register: node_lines
+  changed_when: false
+  failed_when: node_lines.stdout_lines | length != 4
+
+- name: Verify all four nodes are Ready
+  ansible.builtin.command: kubectl --kubeconfig={{ kubeconfig_path }} wait --for=condition=Ready nodes --all --timeout=5m
+  changed_when: false
+
+- name: Verify platform rollouts
+  ansible.builtin.command: "kubectl --kubeconfig={{ kubeconfig_path }} -n {{ item.namespace }} rollout status {{ item.resource }} --timeout=5m"
+  changed_when: false
+  loop:
+    - { namespace: kube-system, resource: deployment/coredns }
+    - { namespace: ingress-system, resource: deployment/traefik }
+    - { namespace: strimzi-system, resource: deployment/strimzi-cluster-operator }
+    - { namespace: database, resource: statefulset/postgresql }
+
+- name: Verify Kafka reports Ready
+  ansible.builtin.command: kubectl --kubeconfig={{ kubeconfig_path }} -n kafka wait kafka/lab-kafka --for=condition=Ready --timeout=5m
+  changed_when: false
+

@@ -1,0 +1,53 @@
+---
+- name: Create CSI credentials Secret
+  kubernetes.core.k8s:
+    kubeconfig: "{{ kubeconfig_path }}"
+    state: present
+    definition:
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: hcloud-csi
+        namespace: kube-system
+      type: Opaque
+      stringData:
+        token: "{{ lookup('ansible.builtin.env', 'HCLOUD_TOKEN') }}"
+  no_log: true
+
+- name: Install Hetzner CSI driver
+  vars:
+    csi_values_path: /etc/kafka-sre-lab/hcloud-csi-values.yaml
+  block:
+    - name: Copy Hetzner CSI values
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../kubernetes/storage/hcloud-csi-values.yaml"
+        dest: "{{ csi_values_path }}"
+        mode: "0600"
+
+    - name: Reconcile Hetzner CSI chart
+      ansible.builtin.command:
+        argv:
+          - helm
+          - upgrade
+          - --install
+          - hcloud-csi
+          - hcloud/hcloud-csi
+          - --version
+          - "{{ hcloud_csi_chart_version }}"
+          - --namespace
+          - kube-system
+          - --kubeconfig
+          - "{{ kubeconfig_path }}"
+          - --values
+          - "{{ csi_values_path }}"
+          - --wait
+          - --timeout
+          - 10m
+      register: csi_install
+      changed_when: "'has been upgraded' in csi_install.stdout or 'has been installed' in csi_install.stdout"
+
+- name: Verify lab StorageClasses exist
+  ansible.builtin.command: kubectl --kubeconfig={{ kubeconfig_path }} get storageclass hcloud-volumes hcloud-volumes-delete
+  changed_when: false
+
+

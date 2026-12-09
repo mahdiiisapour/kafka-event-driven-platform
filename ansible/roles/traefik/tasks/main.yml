@@ -1,0 +1,52 @@
+---
+- name: Copy namespace definitions
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../kubernetes/namespaces/namespaces.yaml"
+    dest: /etc/kafka-sre-lab/namespaces.yaml
+    mode: "0644"
+
+- name: Create platform namespaces
+  ansible.builtin.command: kubectl --kubeconfig={{ kubeconfig_path }} apply -f /etc/kafka-sre-lab/namespaces.yaml
+  register: namespaces_apply
+  changed_when: "'created' in namespaces_apply.stdout or 'configured' in namespaces_apply.stdout"
+
+- name: Add Traefik Helm repository
+  ansible.builtin.command:
+    argv: [helm, repo, add, traefik, https://traefik.github.io/charts]
+  register: traefik_repo
+  changed_when: "'has been added' in traefik_repo.stdout"
+  failed_when: traefik_repo.rc != 0 and 'already exists' not in traefik_repo.stderr
+
+- name: Install lightweight Traefik ingress controller
+  vars:
+    traefik_values_path: /etc/kafka-sre-lab/traefik-values.yaml
+  block:
+    - name: Copy Traefik values
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../kubernetes/ingress/traefik-values.yaml"
+        dest: "{{ traefik_values_path }}"
+        mode: "0644"
+
+    - name: Reconcile Traefik chart
+      ansible.builtin.command:
+        argv:
+          - helm
+          - upgrade
+          - --install
+          - traefik
+          - traefik/traefik
+          - --version
+          - "{{ traefik_chart_version }}"
+          - --namespace
+          - ingress-system
+          - --kubeconfig
+          - "{{ kubeconfig_path }}"
+          - --values
+          - "{{ traefik_values_path }}"
+          - --wait
+          - --timeout
+          - 10m
+      register: traefik_install
+      changed_when: "'has been upgraded' in traefik_install.stdout or 'has been installed' in traefik_install.stdout"
+
+

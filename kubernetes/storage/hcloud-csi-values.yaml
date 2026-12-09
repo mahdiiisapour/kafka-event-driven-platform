@@ -1,0 +1,26 @@
+controller:
+  hcloudToken:
+    value: ""
+    file: ""
+    existingSecret:
+      name: hcloud-csi
+      key: token
+  volumeExtraLabels:
+    project: kafka-sre-lab
+    environment: learning
+    managed-by: hcloud-csi
+    cost-center: kafka-sre-lab
+storageClasses:
+  - name: hcloud-volumes
+    defaultStorageClass: true
+    reclaimPolicy: Retain
+    annotations:
+      app.kubernetes.io/part-of: kafka-sre-lab
+    extraParameters: {}
+  - name: hcloud-volumes-delete
+    defaultStorageClass: false
+    reclaimPolicy: Delete
+    annotations:
+      app.kubernetes.io/part-of: kafka-sre-lab
+    extraParameters: {}
+
