@@ -14,13 +14,13 @@ done
 printf '%-20s %s / %s\n' "local platform" "$(uname -s)" "$(uname -m)"
 [[ "$(uname -s)" == Darwin ]] || log "macOS is the documented controller platform; Linux may work but is not validated here."
 
-if [[ -f "${PROJECT_ROOT}/terraform/terraform.tfvars" ]]; then
-  grep -Eq '0\.0\.0\.0/0' "${PROJECT_ROOT}/terraform/terraform.tfvars" && die "terraform.tfvars must not allow 0.0.0.0/0"
-else
-  log "terraform/terraform.tfvars is absent; copy the example and add both Mac public /32 CIDRs."
+if [[ ! -f "${PROJECT_ROOT}/terraform/terraform.tfvars" ]]; then
+  log "terraform/terraform.tfvars is absent; copy the example and check the SSH public-key path."
 fi
 
-[[ -n "${HCLOUD_TOKEN:-}" ]] || log "HCLOUD_TOKEN is not set; validate works, but plan/configure require it."
+if [[ -z "${HCLOUD_TOKEN:-}" && ! -r "${PROJECT_ROOT}/.env" ]]; then
+  log "Add HCLOUD_TOKEN to .env before planning or configuring."
+fi
 [[ ${failed} -eq 0 ]] || die "Install the missing local tools before continuing."
 
 log "Pinned cost ceiling (ex VAT): €25.72/month, about €13.58 for 14 days. See docs/costs.md."

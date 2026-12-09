@@ -27,7 +27,10 @@
   ansible.builtin.copy:
     dest: /etc/containerd/config.toml
     mode: "0644"
-    content: "{{ containerd_default_config.stdout | regex_replace('SystemdCgroup = false', 'SystemdCgroup = true') }}\n"
+    content: |
+      {{ containerd_default_config.stdout
+         | regex_replace('SystemdCgroup = false', 'SystemdCgroup = true')
+         | regex_replace('(?m)^required_plugins = .*$', "required_plugins = ['io.containerd.grpc.v1.cri']") }}
   notify: Restart containerd
 
 - name: Configure crictl endpoint
@@ -45,3 +48,11 @@
     state: started
     enabled: true
 
+- name: Apply containerd configuration before kubeadm uses CRI
+  ansible.builtin.meta: flush_handlers
+
+- name: Check that the CRI service is available
+  ansible.builtin.command: ctr plugins ls
+  register: containerd_plugins
+  changed_when: false
+  failed_when: not (containerd_plugins.stdout is search('(?m)^io\\.containerd\\.grpc\\.v1 +cri +.* +ok\\s*$'))

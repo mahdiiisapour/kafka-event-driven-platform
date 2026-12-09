@@ -1,6 +1,7 @@
 ---
 - name: Prepare every Kubernetes node
   hosts: k8s_cluster
+  any_errors_fatal: true
   become: true
   gather_facts: true
   serial: "100%"

@@ -24,7 +24,6 @@ networking:
 apiServer:
   certSANs:
     - "{{ private_ip }}"
-    - "{{ ansible_host }}"
     - "{{ inventory_hostname }}"
   extraArgs:
     - name: authorization-mode

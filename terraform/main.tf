@@ -10,7 +10,7 @@ module "cluster" {
   network_cidr              = var.network_cidr
   network_zone              = var.network_zone
   ssh_public_key            = trimspace(file(pathexpand(var.ssh_public_key_path)))
-  admin_cidrs               = var.admin_cidrs
+  existing_ssh_key_id       = var.existing_ssh_key_id
   enable_worker_public_ipv4 = var.enable_worker_public_ipv4
   labels                    = var.labels
 }

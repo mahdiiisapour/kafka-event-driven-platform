@@ -31,7 +31,7 @@
       - --set
       - k8sServicePort=6443
       - --set
-      - "mtu={{ cilium_mtu }}"
+      - "MTU={{ cilium_mtu }}"
       - --set
       - ipam.mode=kubernetes
       - --set

@@ -10,7 +10,10 @@ variable "ssh_public_key" {
   type      = string
   sensitive = true
 }
-variable "admin_cidrs" { type = list(string) }
+variable "existing_ssh_key_id" {
+  type    = number
+  default = null
+}
 variable "enable_worker_public_ipv4" { type = bool }
 variable "labels" { type = map(string) }
 

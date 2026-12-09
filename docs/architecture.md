@@ -2,12 +2,12 @@
 
 ```mermaid
 flowchart TB
-  M1[Mac 1] -->|SSH 22 / API 6443 / HTTP 30080\nrestricted source CIDR| FW[Hetzner Firewall]
-  M2[Mac 2] -->|restricted source CIDR| FW
+  M1[Mac 1] -->|SSH 22 with local forwarding| FW[Hetzner Firewall]
+  M2[Mac 2] -->|SSH 22 with local forwarding| FW
   FW --> CP[CX23 control plane\n10.10.0.10]
-  FW --> W1[CX23 worker 1\n10.10.0.20]
-  FW --> W2[CX23 worker 2\n10.10.0.21]
-  FW --> W3[CX23 worker 3\n10.10.0.22]
+  W1[CX23 worker 1\n10.10.0.20]
+  W2[CX23 worker 2\n10.10.0.21]
+  W3[CX23 worker 3\n10.10.0.22]
   CP <-->|private network| W1
   CP <-->|private network| W2
   CP <-->|private network| W3
@@ -36,7 +36,7 @@ flowchart TB
 - Node traffic uses `10.10.0.0/16`; Pods use `10.244.0.0/16`; Services use `10.96.0.0/12`.
 - Cilium uses VXLAN with MTU 1400 and NetworkPolicy support. kube-proxy remains enabled to reduce lab complexity; Cilium does not replace it.
 - Each node has a labeled Primary IPv4 for package/image egress and controlled administration. Private-only workers would require a separately tested IPv6 or NAT egress design.
-- There is no Hetzner Load Balancer. Traefik uses fixed NodePorts and a Hetzner firewall source allow-list.
+- The control plane accepts public IPv4 connections for key-authenticated SSH and the TLS-authenticated Kubernetes API. Traefik traffic can be forwarded over SSH. Workers accept SSH over the private network via the control plane.
 - The control-plane taint remains, so application and data workloads use only workers.
 
 ## Capacity

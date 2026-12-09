@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-.PHONY: help preflight init validate plan configure deploy-platform verify smoke-test kubeconfig status destroy-plan cleanup fmt
+.PHONY: help preflight init validate plan configure deploy-platform verify smoke-test kubeconfig tunnel status destroy-plan cleanup fmt
 
 help:
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z_-]+:.*##/ {printf "%-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -35,14 +35,17 @@ verify: ## Run non-destructive acceptance checks and write a report
 smoke-test: ## Run disposable Kafka/PostgreSQL/Ingress smoke tests
 	./scripts/smoke-test.sh
 
-kubeconfig: ## Retrieve and rewrite a kubeconfig for public API access
+kubeconfig: ## Generate the local kubeconfig for the public API endpoint
 	./scripts/get-kubeconfig.sh
+
+tunnel: ## Forward Traefik to this Mac until Ctrl+C
+	bash ./scripts/tunnel.sh
 
 status: ## Show nodes, workloads, PVCs, Kafka, and PostgreSQL
 	./scripts/status.sh
 
 destroy-plan: ## Produce a destroy plan only; never destroys resources
-	terraform -chdir=terraform plan -destroy -out=destroy.tfplan
+	bash scripts/with-hcloud-token.sh terraform -chdir=terraform plan -destroy -out=destroy.tfplan
 
 cleanup: ## Remove disposable learning and test workloads only
 	./scripts/cleanup.sh

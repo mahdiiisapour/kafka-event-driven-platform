@@ -6,40 +6,45 @@ The validated controller is Apple Silicon macOS. Required commands: Terraform, A
 
 The sandbox audit found Terraform, Ansible, Python, kubectl, Helm, Git, SSH, jq, yq, and Make. Ansible must use the repository-local temp path because the execution environment does not permit writing `~/.ansible`; the Makefile and scripts set this automatically. ShellCheck was not installed.
 
-## Provisioning sequence
+## First-time setup
 
 ```bash
 cp .env.example .env
 chmod 600 .env
-# edit .env, then:
-source .env
+# Set HCLOUD_TOKEN in .env
 
 cp terraform/terraform.tfvars.example terraform/terraform.tfvars
-# edit public-key path and both current Mac /32 CIDRs
+# Check the public-key path
 
 make preflight
 make init
 make validate
-make plan
 ```
 
-Review `work/terraform-plan.txt`. It should show four CX23 servers, four labeled Primary IPv4 addresses, one network/subnet, one firewall, and one SSH key. It should not show volumes or a load balancer; CSI creates the four data volumes later.
+## One-apply deployment
 
-After explicit approval, personally execute:
+Load your SSH private key into your agent if it is passphrase-protected. From the repository root, run:
 
 ```bash
-terraform -chdir=terraform apply kafka-sre-lab.tfplan
+bash scripts/with-hcloud-token.sh terraform -chdir=terraform apply -input=false -auto-approve -var='configure_on_apply=true'
 ```
 
-Then:
+Terraform provisions the servers, configures Kubernetes, installs Kafka and PostgreSQL, and runs the smoke tests. The wrapper reads `HCLOUD_TOKEN` from `.env`. Setup pins the control plane's SSH host key on first use and learns worker keys through that connection. Each key is associated with its Hetzner server ID. Later connections check the pinned key for that server. The run writes `work/readiness-report.md` and `work/kubeconfig` on the Mac that runs Terraform.
+
+If configuration fails, fix the reported error and rerun the apply command. Terraform retries a failed configuration step independently of the servers.
+
+## Connect and check status
+
+From the repository root, run `kubectl --kubeconfig work/kubeconfig get nodes` or `make status`.
+
+## Saved plan workflow
 
 ```bash
-make configure
-export KUBECONFIG="$PWD/work/kubeconfig"
-make status
+TF_VAR_configure_on_apply=true make plan
+bash scripts/with-hcloud-token.sh terraform -chdir=terraform apply kafka-sre-lab.tfplan
 ```
 
-`make configure` is safe to rerun. kubeadm init/join are guarded by existing configuration, Helm uses upgrade/install, Kubernetes resources use apply, baseline topic creation uses `--if-not-exists`, and the PostgreSQL password is reused from its existing Secret.
+The first command writes `work/terraform-plan.txt` for review. The second applies the saved plan and runs setup. To configure servers provisioned by an infrastructure-only apply, run `make configure`. kubeadm init and join are guarded by existing configuration, Helm uses upgrade/install, Kubernetes resources use apply, and the PostgreSQL password is reused from its Secret.
 
 ## State strategy
 
@@ -47,5 +52,5 @@ Terraform uses local state because this is a standalone lab. Keep the entire rep
 
 ## Blocked until provisioning
 
-Live Terraform planning needs `HCLOUD_TOKEN`, a real SSH public-key path, and the two administrator source CIDRs. Live configuration then needs the Terraform outputs and reachable servers. No cloud apply, server mutation, or acceptance test has been executed by repository creation alone.
+Live Terraform planning needs `HCLOUD_TOKEN` and an SSH public-key path. Live configuration needs the Terraform outputs and reachable servers.
 

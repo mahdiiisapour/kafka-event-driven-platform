@@ -15,7 +15,7 @@ Check the `hcloud-cloud-controller-manager` Pod and its Secret references. The t
 
 ## Cilium or cross-node traffic fails
 
-Confirm UDP 8472 is allowed only from the private node CIDR, the Cilium MTU is 1400, nodes advertise `10.10.0.x`, and the Pod CIDR does not overlap local/VPN networks. Use `kubectl -n kube-system exec ds/cilium -- cilium-dbg status` and CoreDNS logs. kube-proxy is intentionally enabled.
+Confirm UDP 8472 works over the private network, the Cilium MTU is 1400, nodes advertise `10.10.0.x`, and the Pod CIDR does not overlap local/VPN networks. Use `kubectl -n kube-system exec ds/cilium -- cilium-dbg status` and CoreDNS logs. kube-proxy remains enabled.
 
 ## PVC remains Pending
 

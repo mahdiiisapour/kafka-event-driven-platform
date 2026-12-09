@@ -39,7 +39,7 @@ output "ansible_inventory" {
     }
     workers = {
       for server in hcloud_server.workers : server.name => {
-        ansible_host = server.ipv4_address
+        ansible_host = one(server.network).ip
         private_ip   = one(server.network).ip
       }
     }

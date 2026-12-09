@@ -11,7 +11,8 @@ output "network" {
 }
 
 output "ansible_inventory" {
-  value = module.cluster.ansible_inventory
+  value     = module.cluster.ansible_inventory
+  sensitive = true
 }
 
 output "billable_resources" {

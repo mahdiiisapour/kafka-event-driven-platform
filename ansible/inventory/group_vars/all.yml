@@ -1,4 +1,5 @@
 ---
+# Shared by the generated and example inventories.
 ansible_user: root
 project_name: kafka-sre-lab
 kubernetes_version: "1.37.4"
@@ -18,4 +19,3 @@ cilium_mtu: 1400
 cluster_name: kafka-sre-lab
 kubeconfig_path: /etc/kubernetes/admin.conf
 local_kubeconfig_path: "{{ playbook_dir }}/../../work/kubeconfig"
-

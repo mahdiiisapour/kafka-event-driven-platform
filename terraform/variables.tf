@@ -42,6 +42,12 @@ variable "worker_type" {
   description = "2 vCPU/4 GiB x86 worker nodes."
 }
 
+variable "configure_on_apply" {
+  type        = bool
+  description = "Install Kubernetes and Kafka during apply using first-use SSH host-key trust."
+  default     = false
+}
+
 variable "worker_count" {
   type        = number
   default     = 3
@@ -67,13 +73,10 @@ variable "ssh_public_key_path" {
   description = "Path to an existing public SSH key (never the private key)."
 }
 
-variable "admin_cidrs" {
-  type        = list(string)
-  description = "Public source CIDRs allowed to use SSH, Kubernetes API, and Traefik NodePorts."
-  validation {
-    condition     = length(var.admin_cidrs) > 0 && alltrue([for cidr in var.admin_cidrs : can(cidrhost(cidr, 0)) && cidr != "0.0.0.0/0"])
-    error_message = "Provide at least one valid, restricted CIDR; 0.0.0.0/0 is forbidden."
-  }
+variable "existing_ssh_key_id" {
+  type        = number
+  description = "ID of a previously registered Hetzner SSH key matching ssh_public_key_path."
+  default     = null
 }
 
 variable "enable_worker_public_ipv4" {

@@ -8,7 +8,7 @@ Estimate as of 2026-12-09 for Nuremberg (`nbg1`), excluding VAT.
 | Primary IPv4 | 4 | €0.50/month | €2.00 | €0.00274 prorated |
 | CSI volume storage | 40 GiB | €0.044/GiB-month | €1.76 | €0.00241 prorated |
 | Private network | 1 | free | €0.00 | €0.00 |
-| Hetzner firewall | 1 | free | €0.00 | €0.00 |
+| Hetzner firewall | 2 | free | €0.00 | €0.00 |
 | Load balancer | 0 | — | €0.00 | €0.00 |
 | **Total** | | | **€25.72/month** | **about €0.04035/hour** |
 

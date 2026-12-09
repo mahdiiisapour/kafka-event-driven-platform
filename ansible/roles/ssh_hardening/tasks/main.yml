@@ -1,15 +1,16 @@
 ---
 - name: Install SSH hardening drop-in
   ansible.builtin.copy:
-    dest: /etc/ssh/sshd_config.d/60-kafka-sre-lab.conf
+    dest: /etc/ssh/sshd_config.d/00-kafka-sre-lab.conf
     mode: "0644"
     content: |
       PasswordAuthentication no
       KbdInteractiveAuthentication no
       PermitRootLogin prohibit-password
       PubkeyAuthentication yes
+      AuthenticationMethods publickey
       X11Forwarding no
-      AllowTcpForwarding yes
+      AllowTcpForwarding local
       MaxAuthTries 4
       LoginGraceTime 30
   notify: Reload ssh

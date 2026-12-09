@@ -1,0 +1,26 @@
+#cloud-config
+ssh_pwauth: false
+write_files:
+  - path: /usr/local/sbin/kafka-lab-private-network
+    permissions: '0755'
+    content: |
+      #!/bin/sh
+      set -eu
+      # Hetzner's provider can attach the private NIC after the first boot starts.
+      for attempt in $(seq 1 60); do
+        for nic in enp7s0 ens10; do
+          [ -e "/sys/class/net/$nic" ] || continue
+          if ip -4 -o addr show dev "$nic" | grep -q ' inet '; then
+            exit 0
+          fi
+          umask 077
+          printf 'network:\n  version: 2\n  ethernets:\n    %s:\n      dhcp4: true\n      optional: true\n      dhcp4-overrides:\n        use-dns: false\n' "$nic" > /etc/netplan/60-kafka-lab-private.yaml
+          netplan apply
+          exit 0
+        done
+        sleep 2
+      done
+      echo 'Hetzner private network interface did not appear during first boot.' >&2
+      exit 1
+runcmd:
+  - [/usr/local/sbin/kafka-lab-private-network]

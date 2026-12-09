@@ -36,7 +36,10 @@ spec:
         app.kubernetes.io/part-of: kafka-sre-lab
     spec:
       securityContext:
-        fsGroup: 999
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -67,12 +70,12 @@ spec:
               memory: 768Mi
           readinessProbe:
             exec:
-              command: [sh, -c, "pg_isready -U lab -d lab"]
+              command: [pg_isready, -h, "127.0.0.1", -U, lab, -d, lab]
             initialDelaySeconds: 5
             periodSeconds: 5
           livenessProbe:
             exec:
-              command: [sh, -c, "pg_isready -U lab -d lab"]
+              command: [pg_isready, -h, "127.0.0.1", -U, lab, -d, lab]
             initialDelaySeconds: 30
             periodSeconds: 10
           securityContext:

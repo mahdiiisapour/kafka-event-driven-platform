@@ -8,13 +8,12 @@ find "${root}/kubernetes" "${root}/ansible" -type f \( -name '*.yaml' -o -name '
 done
 
 grep -q 'worker_count == 3' "${root}/terraform/variables.tf"
-grep -q '0.0.0.0/0.*forbidden' "${root}/terraform/variables.tf"
 if rg -n 'terraform (apply|destroy)|terraform.*state (rm|mv)' "${root}/Makefile" "${root}/scripts" --glob '!terraform-plan.sh'; then
   echo "Forbidden Terraform mutation found in automation." >&2
   exit 1
 fi
-if rg -n 'source_ips\s*=.*0\.0\.0\.0/0' "${root}/terraform"; then
-  echo "Unrestricted firewall source found." >&2
+if [[ "$(rg -l 'source_ips\s*=.*(0\.0\.0\.0/0|::/0)' "${root}/terraform" --glob '*.tf')" != "${root}/terraform/modules/cluster/main.tf" ]]; then
+  echo "Public firewall rules must be defined in the cluster module." >&2
   exit 1
 fi
 if rg -n 'image:\s*\S+:latest\b' "${root}/kubernetes"; then
